@@ -41,6 +41,36 @@
   });
   setTimeout(function () { document.getElementById('lento').style.visibility = 'visible'; }, 15000);
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+
+  // Guarda para o programa o código de "Continuar conectado" e o tema (claro/escuro).
+  // Só conversa com o programa do Google (endereços *.googleusercontent.com).
+  // Só aceita mensagens que vêm de dentro do quadro do programa (o Google às vezes roda o
+  // programa num quadro sem endereço, por isso confere o quadro, e não só o endereço).
+  function doPrograma(e) {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) && e.origin !== 'null') return false;
+    var alvo = f.contentWindow, w = e.source;
+    for (var i = 0; w && i < 6; i++) {
+      if (w === alvo) return true;
+      if (w === w.parent) break;
+      w = w.parent;
+    }
+    return false;
+  }
+  function ler(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function gravar(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    if (!doPrograma(e) || !e.data || typeof e.data.tipo !== 'string') return;
+    var d = e.data;
+    if (d.tipo === 'coletas-pedir') {
+      e.source.postMessage({ tipo: 'coletas-resposta', token: ler('coletas_token'), tema: ler('coletas_tema') }, e.origin === 'null' ? '*' : e.origin);
+    } else if (d.tipo === 'coletas-guardar' && typeof d.token === 'string' && d.token.length < 200) {
+      gravar('coletas_token', d.token);
+    } else if (d.tipo === 'coletas-apagar') {
+      gravar('coletas_token', '');
+    } else if (d.tipo === 'coletas-tema' && (d.tema === 'escuro' || d.tema === 'claro')) {
+      gravar('coletas_tema', d.tema);
+    }
+  });
 </script>
 </body>
 </html>
