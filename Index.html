@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coletas</title>
+<meta name="description" content="Agendamento de coleta do atacado">
+<meta name="theme-color" content="#14213D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coletas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  html,body{margin:0;height:100%;background:#14213D;overflow:hidden}
+  /* tela de abertura enquanto o programa carrega */
+  #abertura{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    color:#E5E7EB;font:600 16px Roboto,Arial,sans-serif;transition:opacity .3s}
+  #abertura img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #abertura .lento{font-weight:400;font-size:13px;color:#94A3B8;max-width:260px;text-align:center;visibility:hidden}
+  #abertura a{color:#93C5FD}
+  #programa{position:fixed;top:env(safe-area-inset-top);left:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0;opacity:0;transition:opacity .3s;background:#14213D}
+  #programa.pronto{opacity:1}
+</style>
+</head>
+<body>
+<div id="abertura">
+  <img src="icone-192.png" alt="">
+  <div>Coletas</div>
+  <div class="lento" id="lento">Está demorando mais que o normal. Confira a internet ou <a href="https://script.google.com/macros/s/AKfycbwoKb16wlyoEY5r4rRq72NgREshaXCEI4Kda69ETHtrx7TxF1-5Rrrp-EDHH488cqpG/exec" target="_top">abra o programa direto</a>.</div>
+</div>
+<!-- O programa (Apps Script) abre aqui dentro. Para trocar o programa, troque só este endereço. -->
+<iframe id="programa" src="https://script.google.com/macros/s/AKfycbwoKb16wlyoEY5r4rRq72NgREshaXCEI4Kda69ETHtrx7TxF1-5Rrrp-EDHH488cqpG/exec" title="Coletas" allow="clipboard-write"></iframe>
+<script>
+  var f = document.getElementById('programa');
+  f.addEventListener('load', function () {
+    f.className = 'pronto';
+    setTimeout(function () { document.getElementById('abertura').style.opacity = 0; }, 300);
+  });
+  setTimeout(function () { document.getElementById('lento').style.visibility = 'visible'; }, 15000);
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+
+  // Guarda para o programa o código de "Continuar conectado" e o tema (claro/escuro).
+  // Só conversa com o programa do Google (endereços *.googleusercontent.com).
+  function doPrograma(origem) { return /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(origem); }
+  function ler(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function gravar(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    if (!doPrograma(e.origin) || !e.data || typeof e.data.tipo !== 'string') return;
+    var d = e.data;
+    if (d.tipo === 'coletas-pedir') {
+      e.source.postMessage({ tipo: 'coletas-resposta', token: ler('coletas_token'), tema: ler('coletas_tema') }, e.origin);
+    } else if (d.tipo === 'coletas-guardar' && typeof d.token === 'string' && d.token.length < 200) {
+      gravar('coletas_token', d.token);
+    } else if (d.tipo === 'coletas-apagar') {
+      gravar('coletas_token', '');
+    } else if (d.tipo === 'coletas-tema' && (d.tema === 'escuro' || d.tema === 'claro')) {
+      gravar('coletas_tema', d.tema);
+    }
+  });
+</script>
+</body>
+</html>
